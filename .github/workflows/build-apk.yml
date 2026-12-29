@@ -1,0 +1,54 @@
+name: Build Madyo Makmur Kasir APK
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '**.zip'
+      - 'index.html'
+      - '.github/workflows/build-apk.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Ambil file proyek
+        uses: actions/checkout@v4
+
+      - name: Ekstrak proyek Android
+        run: |
+          ZIP_FILE=madyo-makmur-android.zip
+          if [ ! -f "$ZIP_FILE" ]; then
+            echo "File $ZIP_FILE tidak ditemukan."
+            exit 1
+          fi
+          mkdir android-project
+          unzip "$ZIP_FILE" -d android-project
+
+      - name: Pakai index.html terbaru jika ada
+        run: |
+          if [ -f index.html ]; then
+            cp index.html android-project/app/src/main/assets/index.html
+          fi
+
+      - name: Siapkan Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Siapkan Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Bangun APK
+        run: gradle -p android-project assembleDebug
+
+      - name: Simpan APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: MadyoMakmurKasir-debug-apk
+          path: android-project/**/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
